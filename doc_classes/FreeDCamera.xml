@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="FreeDCamera" inherits="Camera3D" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		A [Camera3D] whose position, orientation and field of view are driven by the FreeD packets of its parent [FreeDReceiver].
+	</brief_description>
+	<description>
+		[FreeDCamera] takes the pose of the packets whose Camera ID matches [member camera_id]. Place it as a child of a [FreeDReceiver]. It is a regular [Camera3D]: set [member Camera3D.current] or call [method Camera3D.make_current] to display it.
+
+		The field of view is horizontal, computed from the focal length given by the zoom value of the packet, [member min_focal_mm] and [member max_focal_mm], and [member sensor_width_mm]. Set these three values to match the tracked camera.
+
+		Until the first valid packet arrives, the camera keeps the position it has in the scene.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_focal_mm">
+			<return type="float" />
+			<description>
+				Returns the focal length in millimeters of the last packet received for this camera.
+			</description>
+		</method>
+		<method name="get_focus">
+			<return type="int" />
+			<description>
+				Returns the raw focus value of the last packet received for this camera. Its meaning depends on the tracking system.
+			</description>
+		</method>
+		<method name="get_has_pose">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] once a valid packet has been received for this camera.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="camera_id" type="int" setter="set_camera_id" getter="get_camera_id" default="1">
+			The FreeD Camera ID this camera follows. Packets with another ID are ignored. Two cameras under the same receiver can have the same ID, but a warning is printed.
+		</member>
+		<member name="max_focal_mm" type="float" setter="set_max_focal_mm" getter="get_max_focal_mm" default="100.0">
+			The longest focal length of the lens, in millimeters. It corresponds to the maximum zoom value of the tracking system.
+		</member>
+		<member name="min_focal_mm" type="float" setter="set_min_focal_mm" getter="get_min_focal_mm" default="18.0">
+			The shortest focal length of the lens, in millimeters. It corresponds to the minimum zoom value of the tracking system.
+		</member>
+		<member name="sensor_width_mm" type="float" setter="set_sensor_width_mm" getter="get_sensor_width_mm" default="36.0">
+			The width of the camera sensor, in millimeters. Used to compute the horizontal field of view. 36 mm corresponds to a full-frame sensor.
+		</member>
+	</members>
+</class>

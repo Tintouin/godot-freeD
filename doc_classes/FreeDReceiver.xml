@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="FreeDReceiver" inherits="Node" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		Receives FreeD D1 tracking packets over UDP and drives the [FreeDCamera] nodes placed under it.
+	</brief_description>
+	<description>
+		[FreeDReceiver] listens on a UDP port and decodes every valid FreeD D1 packet it receives. Each [FreeDCamera] child whose [member FreeDCamera.camera_id] matches the packet is positioned and oriented from that packet.
+
+		The receiver has a primary input and an optional redundant input. Both inputs feed the same cameras. Set [member redundant_port] to listen on a second port, for example when the sender transmits the same stream twice. If an input stops receiving packets for longer than [member source_timeout], [signal source_lost] is emitted. [signal source_restored] is emitted when it receives packets again.
+
+		The receiver starts automatically when the scene runs, unless [member auto_start] is disabled. It stops when it leaves the scene tree.
+
+		Place [FreeDCamera] nodes directly under the receiver. Cameras placed elsewhere are not driven.
+
+		[codeblock]
+		func _ready() -> void:
+		    $Receiver.source_lost.connect(func(source: String) -> void:
+		        push_warning("FreeD input lost: " + source))
+		[/codeblock]
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_packet_count">
+			<return type="int" />
+			<description>
+				Returns the total number of valid packets received on all inputs since the receiver started.
+			</description>
+		</method>
+		<method name="get_pose">
+			<return type="Dictionary" />
+			<param index="0" name="camera_id" type="int" />
+			<description>
+				Returns the last valid pose received for the Camera ID [param camera_id]. The [Dictionary] has the keys [code]camera_id[/code], [code]pan[/code], [code]tilt[/code], [code]roll[/code], [code]x_mm[/code], [code]y_mm[/code], [code]z_mm[/code], [code]zoom[/code], [code]focus[/code], [code]position[/code] (a [Vector3] in meters) and [code]rotation_deg[/code] (a [Vector3] in degrees).
+				Returns an empty [Dictionary] if no packet has been received for that ID.
+			</description>
+		</method>
+		<method name="get_rate_hz">
+			<return type="float" />
+			<description>
+				Returns the number of valid packets received per second, measured over the last second.
+			</description>
+		</method>
+		<method name="get_source_age_ms">
+			<return type="float" />
+			<param index="0" name="source" type="String" />
+			<description>
+				Returns the time in milliseconds since the last valid packet on the input [param source], which is [code]"primary"[/code] or [code]"redundant"[/code]. Returns [code]-1[/code] if that input has never received a packet.
+			</description>
+		</method>
+		<method name="get_source_invalid_count">
+			<return type="int" />
+			<param index="0" name="source" type="String" />
+			<description>
+				Returns the number of packets rejected on the input [param source] (wrong size, wrong header or wrong checksum).
+			</description>
+		</method>
+		<method name="get_source_packet_count">
+			<return type="int" />
+			<param index="0" name="source" type="String" />
+			<description>
+				Returns the number of valid packets received on the input [param source], which is [code]"primary"[/code] or [code]"redundant"[/code].
+			</description>
+		</method>
+		<method name="is_listening">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if the primary input is open.
+			</description>
+		</method>
+		<method name="is_source_alive">
+			<return type="bool" />
+			<param index="0" name="source" type="String" />
+			<description>
+				Returns [code]true[/code] if the input [param source] has received a valid packet within [member source_timeout]. [param source] is [code]"primary"[/code] or [code]"redundant"[/code].
+			</description>
+		</method>
+		<method name="start">
+			<return type="int" enum="Error" />
+			<description>
+				Opens the primary input on [member port] and [member bind_address]. If [member redundant_port] is greater than [code]0[/code], also opens the redundant input on [member redundant_port] and [member redundant_address].
+				Returns [code]OK[/code] if the primary input opened. Otherwise, returns the error code and an error is printed to the Output panel.
+			</description>
+		</method>
+		<method name="stop">
+			<return type="void" />
+			<description>
+				Closes both inputs. Called automatically when the node leaves the scene tree.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="auto_start" type="bool" setter="set_auto_start" getter="get_auto_start" default="true">
+			If [code]true[/code], the receiver opens its inputs when the scene runs. Set it to [code]false[/code] to call [method start] from a script instead.
+		</member>
+		<member name="bind_address" type="String" setter="set_bind_address" getter="get_bind_address" default="&quot;*&quot;">
+			The local address the primary input listens on. [code]"*"[/code] listens on all network interfaces. Use an interface address to restrict reception to one network.
+		</member>
+		<member name="port" type="int" setter="set_port" getter="get_port" default="40000">
+			The UDP port the primary input listens on. Takes effect the next time [method start] is called.
+		</member>
+		<member name="redundant_address" type="String" setter="set_redundant_address" getter="get_redundant_address" default="&quot;*&quot;">
+			The local address the redundant input listens on. Only used if [member redundant_port] is greater than [code]0[/code].
+		</member>
+		<member name="redundant_port" type="int" setter="set_redundant_port" getter="get_redundant_port" default="0">
+			The UDP port of the redundant input. [code]0[/code] disables it. If set, it must differ from [member port], or [member redundant_address] must differ from [member bind_address].
+		</member>
+		<member name="source_timeout" type="float" setter="set_source_timeout" getter="get_source_timeout" default="0.5">
+			The number of seconds without a valid packet after which an input is considered lost. [signal source_lost] is emitted once when this time is exceeded.
+		</member>
+	</members>
+	<signals>
+		<signal name="pose_received">
+			<param index="0" name="camera_id" type="int" />
+			<param index="1" name="pose" type="Dictionary" />
+			<description>
+				Emitted for every valid packet, before the cameras are updated. [param pose] has the same keys as the value returned by [method get_pose].
+			</description>
+		</signal>
+		<signal name="source_lost">
+			<param index="0" name="source" type="String" />
+			<description>
+				Emitted once when the input [param source] stops receiving valid packets for longer than [member source_timeout].
+			</description>
+		</signal>
+		<signal name="source_restored">
+			<param index="0" name="source" type="String" />
+			<description>
+				Emitted when the input [param source] receives a valid packet again after a [signal source_lost].
+			</description>
+		</signal>
+	</signals>
+</class>

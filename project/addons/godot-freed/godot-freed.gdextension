@@ -1,0 +1,27 @@
+[configuration]
+
+entry_symbol = "godot_freed_library_init"
+compatibility_minimum = "4.3"
+reloadable = true
+
+[libraries]
+
+linux.debug.x86_64 = "res://addons/godot-freed/bin/linux/libgodot-freed.linux.template_debug.x86_64.so"
+linux.release.x86_64 = "res://addons/godot-freed/bin/linux/libgodot-freed.linux.template_release.x86_64.so"
+linux.template_debug.x86_64 = "res://addons/godot-freed/bin/linux/libgodot-freed.linux.template_debug.x86_64.so"
+linux.template_release.x86_64 = "res://addons/godot-freed/bin/linux/libgodot-freed.linux.template_release.x86_64.so"
+windows.debug.x86_64 = "res://addons/godot-freed/bin/windows/godot-freed.windows.template_debug.x86_64.dll"
+windows.release.x86_64 = "res://addons/godot-freed/bin/windows/godot-freed.windows.template_release.x86_64.dll"
+windows.template_debug.x86_64 = "res://addons/godot-freed/bin/windows/godot-freed.windows.template_debug.x86_64.dll"
+windows.template_release.x86_64 = "res://addons/godot-freed/bin/windows/godot-freed.windows.template_release.x86_64.dll"
+macos.debug = "res://addons/godot-freed/bin/macos/libgodot-freed.macos.template_debug.universal.dylib"
+macos.release = "res://addons/godot-freed/bin/macos/libgodot-freed.macos.template_release.universal.dylib"
+macos.template_debug = "res://addons/godot-freed/bin/macos/libgodot-freed.macos.template_debug.universal.dylib"
+macos.template_release = "res://addons/godot-freed/bin/macos/libgodot-freed.macos.template_release.universal.dylib"
+
+[icons]
+
+FreeDReceiver = "res://addons/godot-freed/icons/FreeDReceiver.svg"
+FreeDCamera = "res://addons/godot-freed/icons/FreeDCamera.svg"
+FreeDSender = "res://addons/godot-freed/icons/FreeDSender.svg"
+FreeDCodec = "res://addons/godot-freed/icons/FreeDCodec.svg"

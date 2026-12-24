@@ -1,0 +1,138 @@
+# Builds the Godot-FreeD addon for Windows, macOS and Linux, runs the tests on Linux,
+# packages an archive ready for the Godot Asset Store, and publishes a GitHub Release on tags v*.
+#
+# Manual run: Actions > "Build Godot-FreeD addon" > Run workflow (produces the artifact only).
+# Release: push a tag such as v1.0.0. The release archive is attached to the GitHub Release.
+name: Build Godot-FreeD addon
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, platform: linux, arch: x86_64, target: template_debug }
+          - { os: ubuntu-22.04, platform: linux, arch: x86_64, target: template_release }
+          - { os: windows-latest, platform: windows, arch: x86_64, target: template_debug }
+          - { os: windows-latest, platform: windows, arch: x86_64, target: template_release }
+          - { os: macos-latest, platform: macos, arch: universal, target: template_debug }
+          - { os: macos-latest, platform: macos, arch: universal, target: template_release }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout (with godot-cpp)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: SCons
+        run: pip install scons
+
+      - name: Compile
+        run: scons platform=${{ matrix.platform }} arch=${{ matrix.arch }} precision=single target=${{ matrix.target }} -j4
+
+      - name: Upload compiled library
+        uses: actions/upload-artifact@v4
+        with:
+          name: bin-${{ matrix.platform }}-${{ matrix.target }}
+          path: project/addons/godot-freed/bin/
+          if-no-files-found: error
+
+  test:
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Linux library (debug)
+        uses: actions/download-artifact@v4
+        with:
+          name: bin-linux-template_debug
+          path: project/addons/godot-freed/bin/linux
+
+      - name: Godot 4.3 (headless, Linux)
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+          cp project/addons/godot-freed/bin/linux/libgodot-freed.linux.template_debug.x86_64.so project/addons/godot-freed/bin/linux/libgodot-freed.linux.template_release.x86_64.so
+
+      - name: Import project
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --path project --import
+
+      - name: Tests
+        run: |
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path project -s res://tests/test_roundtrip.gd
+          ( ./Godot_v4.3-stable_linux.x86_64 --headless --path project -s res://tests/test_godot-freed.gd & echo $! > godot.pid )
+          sleep 5
+          python3 tools/send_test_freed.py --port 40123 --seconds 8
+          wait $(cat godot.pid)
+
+  package:
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compiled libraries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: bin-*
+          path: artefacts
+
+      - name: Assemble the addon
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then VERSION="dev-${GITHUB_SHA::7}"; fi
+          ADDON=dist/addons/godot-freed
+          mkdir -p "$ADDON/bin"
+          cp project/addons/godot-freed/godot-freed.gdextension project/addons/godot-freed/LICENSE.md project/addons/godot-freed/README.md project/addons/godot-freed/icon.png "$ADDON/"
+          cp -r project/addons/godot-freed/icons "$ADDON/"
+          for d in artefacts/*/; do cp -r "$d"* "$ADDON/bin/"; done
+          cp THIRD_PARTY_NOTICES.md CHANGELOG.md "$ADDON/"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          find dist -type f | sort
+
+      - name: Archive
+        run: |
+          cd dist
+          zip -qr "../godot-freed-addon-${VERSION}.zip" addons
+          cd ..
+          unzip -l "godot-freed-addon-${VERSION}.zip" | tail -1
+
+      - name: Upload archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-freed-addon
+          path: godot-freed-addon-*.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Archive
+        uses: actions/download-artifact@v4
+        with:
+          name: godot-freed-addon
+          path: release
+
+      - name: GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*.zip
+          generate_release_notes: true

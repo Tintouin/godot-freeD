@@ -1,0 +1,11 @@
+# Builds et caches
+bin/
+project/.godot/
+project/addons/godot-freed/bin/
+*.o
+*.os
+*.obj
+.sconsign*
+.scons_cache/
+dist/
+__pycache__/

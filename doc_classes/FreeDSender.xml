@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="FreeDSender" inherits="Node" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		Sends FreeD D1 tracking packets over UDP.
+	</brief_description>
+	<description>
+		[FreeDSender] sends one FreeD D1 packet per call to a destination set by [member destination_ip] and [member destination_port]. It does not send packets by itself: call one of the send methods, usually from [method Node._physics_process], to control the rate.
+
+		Use [method send_camera] to send the pose of a [Camera3D] in the scene. The field of view of that camera must be horizontal, which is the case when [member Camera3D.keep_aspect] is [constant Camera3D.KEEP_WIDTH].
+
+		[codeblock]
+		func _physics_process(_delta: float) -> void:
+		    $FreeDSender.send_camera($Camera3D, 1, 18.0, 100.0, 36.0, 0)
+		[/codeblock]
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_error_count">
+			<return type="int" />
+			<description>
+				Returns the number of packets that could not be sent, because they were out of range or because the socket failed.
+			</description>
+		</method>
+		<method name="get_sent_count">
+			<return type="int" />
+			<description>
+				Returns the number of packets sent since the node was created.
+			</description>
+		</method>
+		<method name="send_camera">
+			<return type="bool" />
+			<param index="0" name="camera" type="Camera3D" />
+			<param index="1" name="camera_id" type="int" />
+			<param index="2" name="min_focal_mm" type="float" />
+			<param index="3" name="max_focal_mm" type="float" />
+			<param index="4" name="sensor_width_mm" type="float" />
+			<param index="5" name="focus" type="int" />
+			<description>
+				Sends the global position and orientation of [param camera] as the Camera ID [param camera_id]. The focal length is computed from the horizontal field of view of the camera, and the zoom from [param min_focal_mm] and [param max_focal_mm].
+				Returns [code]true[/code] if the packet was sent.
+			</description>
+		</method>
+		<method name="send_godot">
+			<return type="bool" />
+			<param index="0" name="camera_id" type="int" />
+			<param index="1" name="position_m" type="Vector3" />
+			<param index="2" name="rotation_deg" type="Vector3" />
+			<param index="3" name="focal_mm" type="float" />
+			<param index="4" name="min_focal_mm" type="float" />
+			<param index="5" name="max_focal_mm" type="float" />
+			<param index="6" name="focus" type="int" />
+			<description>
+				Sends a pose given in Godot space: [param position_m] in meters and [param rotation_deg] as Euler angles in degrees, YXZ order. The conversion to FreeD is done by the node.
+				Returns [code]true[/code] if the packet was sent.
+			</description>
+		</method>
+		<method name="send_pose">
+			<return type="bool" />
+			<param index="0" name="camera_id" type="int" />
+			<param index="1" name="pose" type="Dictionary" />
+			<description>
+				Sends a pose given in FreeD units. [param pose] must have the keys [code]pan[/code], [code]tilt[/code], [code]roll[/code] (degrees), [code]x_mm[/code], [code]y_mm[/code], [code]z_mm[/code] (millimeters), [code]zoom[/code] and [code]focus[/code]. Missing keys default to [code]0[/code].
+				Returns [code]true[/code] if the packet was sent.
+			</description>
+		</method>
+		<method name="send_raw">
+			<return type="bool" />
+			<param index="0" name="packet" type="PackedByteArray" />
+			<description>
+				Sends a packet that is already encoded, of 29 bytes. Returns [code]true[/code] if the packet was sent.
+			</description>
+		</method>
+		<method name="set_destination">
+			<return type="int" enum="Error" />
+			<param index="0" name="ip" type="String" />
+			<param index="1" name="port" type="int" />
+			<description>
+				Sets the destination address and port. Returns [code]OK[/code] on success.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="destination_ip" type="String" setter="set_destination_ip" getter="get_destination_ip" default="&quot;127.0.0.1&quot;">
+			The IP address packets are sent to. Use [code]"127.0.0.1"[/code] to send to the same computer.
+		</member>
+		<member name="destination_port" type="int" setter="set_destination_port" getter="get_destination_port" default="40000">
+			The UDP port packets are sent to.
+		</member>
+	</members>
+</class>

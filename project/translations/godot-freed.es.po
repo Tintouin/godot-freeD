@@ -1,0 +1,20 @@
+# Godot-FreeD translations - Español
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+
+msgid "FreeDReceiver ({input}): cannot listen on port {port} (error {error}). Another program may already be using this port."
+msgstr "FreeDReceiver ({input}): no se puede escuchar en el puerto {port} (error {error}). Puede que otro programa ya esté usando este puerto."
+
+msgid "FreeDReceiver: redundancy uses the same port and address as the primary input."
+msgstr "FreeDReceiver: la redundancia usa el mismo puerto y dirección que la entrada principal."
+
+msgid "FreeDReceiver {node}: several cameras use Camera ID {id}."
+msgstr "FreeDReceiver {node}: varias cámaras tienen el Camera ID {id}."
+
+msgid "FreeD: input lost ({source})"
+msgstr "FreeD: entrada perdida ({source})"
+
+msgid "FreeD: input restored ({source})"
+msgstr "FreeD: entrada recuperada ({source})"

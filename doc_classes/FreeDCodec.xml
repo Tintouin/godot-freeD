@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="FreeDCodec" inherits="RefCounted" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		Encodes and decodes FreeD D1 packets and converts values between FreeD and Godot.
+	</brief_description>
+	<description>
+		[FreeDCodec] implements the FreeD D1 protocol: a 29-byte UDP packet with a fixed header, six 24-bit fields for the pan, tilt, roll, X, Y and Z values, a 24-bit zoom and focus, and a checksum.
+
+		FreeD uses its own coordinate frame: X points right, Y points forward, Z points up. Positions are in millimeters and angles are in degrees. Godot uses X right, Y up and -Z forward, with positions in meters. [method to_godot] performs the conversion.
+
+		[codeblock]
+		var codec := FreeDCodec.new()
+		var packet := codec.encode(1, 90.0, -11.31, 0.0, -45000.0, 0.0, 10000.0, 13587, 0)
+		var pose := codec.decode(packet)
+		print(pose["zoom"])  # 13587
+		[/codeblock]
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="decode">
+			<return type="Dictionary" />
+			<param index="0" name="packet" type="PackedByteArray" />
+			<description>
+				Decodes a 29-byte FreeD D1 packet. Returns a [Dictionary] with the keys [code]camera_id[/code], [code]pan[/code], [code]tilt[/code], [code]roll[/code], [code]x_mm[/code], [code]y_mm[/code], [code]z_mm[/code], [code]zoom[/code] and [code]focus[/code].
+				Returns an empty [Dictionary] if the packet is not 29 bytes long, does not start with the value [code]0xD1[/code], or has an invalid checksum.
+			</description>
+		</method>
+		<method name="encode">
+			<return type="PackedByteArray" />
+			<param index="0" name="camera_id" type="int" />
+			<param index="1" name="pan" type="float" />
+			<param index="2" name="tilt" type="float" />
+			<param index="3" name="roll" type="float" />
+			<param index="4" name="x_mm" type="float" />
+			<param index="5" name="y_mm" type="float" />
+			<param index="6" name="z_mm" type="float" />
+			<param index="7" name="zoom" type="int" />
+			<param index="8" name="focus" type="int" />
+			<description>
+				Encodes a FreeD D1 packet from values in FreeD units: [param pan], [param tilt] and [param roll] in degrees, [param x_mm], [param y_mm] and [param z_mm] in millimeters.
+				[param zoom] ranges from [code]0[/code] to [code]65535[/code] and [param focus] from [code]0[/code] to [code]16777215[/code].
+				Returns an empty [PackedByteArray] if a value is outside the range the protocol can represent (positions beyond about 131 meters, for example). Such a packet should not be sent.
+			</description>
+		</method>
+		<method name="focal_to_zoom">
+			<return type="int" />
+			<param index="0" name="focal_mm" type="float" />
+			<param index="1" name="min_focal_mm" type="float" />
+			<param index="2" name="max_focal_mm" type="float" />
+			<description>
+				Converts a focal length in millimeters to a FreeD zoom value between [code]0[/code] and [code]65535[/code], linearly between [param min_focal_mm] and [param max_focal_mm]. Values outside this range are clamped.
+			</description>
+		</method>
+		<method name="horizontal_fov">
+			<return type="float" />
+			<param index="0" name="focal_mm" type="float" />
+			<param index="1" name="sensor_width_mm" type="float" />
+			<description>
+				Returns the horizontal field of view in degrees for a focal length [param focal_mm] on a sensor [param sensor_width_mm] millimeters wide.
+			</description>
+		</method>
+		<method name="to_godot">
+			<return type="Dictionary" />
+			<param index="0" name="packet" type="Dictionary" />
+			<description>
+				Converts a decoded packet, as returned by [method decode], to Godot space. Returns a [Dictionary] with the keys [code]position[/code], a [Vector3] in meters, and [code]rotation_deg[/code], a [Vector3] of Euler angles in degrees, using the YXZ order.
+			</description>
+		</method>
+		<method name="zoom_to_focal">
+			<return type="float" />
+			<param index="0" name="zoom" type="int" />
+			<param index="1" name="min_focal_mm" type="float" />
+			<param index="2" name="max_focal_mm" type="float" />
+			<description>
+				Converts a FreeD zoom value to a focal length in millimeters, linearly between [param min_focal_mm] and [param max_focal_mm].
+			</description>
+		</method>
+	</methods>
+</class>
