@@ -28,12 +28,12 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout (with godot-cpp)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
       - name: Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -44,7 +44,7 @@ jobs:
         run: scons platform=${{ matrix.platform }} arch=${{ matrix.arch }} precision=single target=${{ matrix.target }} -j4
 
       - name: Upload compiled library
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bin-${{ matrix.platform }}-${{ matrix.target }}
           path: project/addons/godot-freed/bin/
@@ -55,10 +55,10 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Linux library (debug)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: bin-linux-template_debug
           path: project/addons/godot-freed/bin/linux
@@ -86,10 +86,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Compiled libraries
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           pattern: bin-*
           path: artefacts
@@ -115,7 +115,7 @@ jobs:
           unzip -l "godot-freed-addon-${VERSION}.zip" | tail -1
 
       - name: Upload archive
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: godot-freed-addon
           path: godot-freed-addon-*.zip
@@ -126,13 +126,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Archive
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: godot-freed-addon
           path: release
 
       - name: GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: release/*.zip
           generate_release_notes: true
