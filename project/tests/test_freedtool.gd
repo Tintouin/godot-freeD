@@ -66,7 +66,7 @@ func _process(_delta: float) -> bool:
 
 
 func _evaluate() -> void:
-    check(cam.has_pose, "la caméra 1 a reçu sa pose")
+    check(cam.get_has_pose(), "la caméra 1 a reçu sa pose")
     check(recv.get_packet_count() > 40, "cadence : %d paquets en %.1f s" % [recv.get_packet_count(), RECEIVE_SECONDS])
     check(recv.get_source_invalid_count("primary") == 0, "aucun paquet invalide")
     check(cam.global_position.distance_to(Vector3(-45, 10, 0)) < 0.05, "caméra placée à (-45, 10, 0) m, obtenu %s" % str(cam.global_position))
