@@ -7,9 +7,8 @@ var tx: FreeDSender
 var src: Camera3D
 var dst: FreeDCamera
 var fails := 0
+var stage := 0
 var started_ms := 0
-var sent := false
-var done := false
 
 
 func check(ok: bool, text: String) -> void:
@@ -41,27 +40,28 @@ func _initialize() -> void:
     src = Camera3D.new()
     src.keep_aspect = Camera3D.KEEP_WIDTH
     root.add_child(src)
-    src.global_position = Vector3(12.5, 3.2, -20.0)
-    src.rotation_degrees = Vector3(-7.5, 35.0, 2.0)
-    src.fov = FreeDCodec.new().horizontal_fov(50.0, 36.0)
-    started_ms = Time.get_ticks_msec()
 
 
 func _process(_delta: float) -> bool:
-    if done:
-        return false
-    if not sent:
-        sent = true
+    if stage == 0:
+        # Les transformations globales ne se lisent que lorsque le nœud est dans l'arbre.
+        if not src.is_inside_tree():
+            return false
+        src.global_position = Vector3(12.5, 3.2, -20.0)
+        src.rotation_degrees = Vector3(-7.5, 35.0, 2.0)
+        src.fov = FreeDCodec.new().horizontal_fov(50.0, 36.0)
         check(tx.send_camera(src, 5, 18.0, 100.0, 36.0, 0), "envoi de la caméra source (ID 5)")
-    elif Time.get_ticks_msec() - started_ms > 800:
-        done = true
+        started_ms = Time.get_ticks_msec()
+        stage = 1
+    elif stage == 1 and Time.get_ticks_msec() - started_ms > 800:
+        stage = 2
         _evaluate()
     return false
 
 
 func _evaluate() -> void:
     check(rx.get_packet_count() > 0, "paquets reçus : %d" % rx.get_packet_count())
-    check(dst.has_pose, "la caméra ID 5 a reçu sa pose")
+    check(dst.get_has_pose(), "la caméra ID 5 a reçu sa pose")
     check(dst.global_position.distance_to(src.global_position) < 0.001, "position identique")
     var fwd_src := -src.global_transform.basis.z
     var fwd_dst := -dst.global_transform.basis.z
