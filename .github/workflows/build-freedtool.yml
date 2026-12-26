@@ -61,7 +61,7 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           name: bin-linux-template_debug
-          path: project/addons/godot-freed/bin/linux
+          path: project/addons/godot-freed/bin
 
       - name: Godot 4.3 (headless, Linux)
         run: |
