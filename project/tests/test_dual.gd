@@ -44,7 +44,7 @@ func _process(_delta: float) -> bool:
 
 
 func _evaluate() -> void:
-    check(cam.has_pose, "caméra alimentée par la redondance")
+    check(cam.get_has_pose(), "caméra alimentée par la redondance")
     check(rx.get_source_packet_count("redundant") > 30, "redondance : %d paquets" % rx.get_source_packet_count("redundant"))
     check(rx.get_source_packet_count("primary") == 0, "principale : aucun paquet (attendu)")
     check(lost == ["redundant"], "perte de la redondance signalée une fois : %s" % str(lost))
