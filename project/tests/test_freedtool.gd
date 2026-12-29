@@ -1,5 +1,5 @@
 ## Tests de l'addon (exécution headless) :
-##   godot --headless --path project -s res://tests/test_godot-freed.gd
+##   godot --headless --path project -s res://tests/test_freedtool.gd
 ## Un émetteur doit envoyer la caméra 1 vers 127.0.0.1:40123 (tools/send_test_freed.py --port 40123).
 extends SceneTree
 
