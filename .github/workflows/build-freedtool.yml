@@ -80,10 +80,11 @@ jobs:
       - name: Tests
         run: |
           ./Godot_v4.3-stable_linux.x86_64 --headless --path project -s res://tests/test_roundtrip.gd
-          ( ./Godot_v4.3-stable_linux.x86_64 --headless --path project -s res://tests/test_godot-freed.gd & echo $! > godot.pid )
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path project -s res://tests/test_freedtool.gd &
+          GODOT_PID=$!
           sleep 5
           python3 tools/send_test_freed.py --port 40123 --seconds 8
-          wait $(cat godot.pid)
+          wait $GODOT_PID
 
   package:
     needs: [build, test]
